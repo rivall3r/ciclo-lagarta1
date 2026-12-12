@@ -18,12 +18,6 @@ st.divider()
 # LÓGICA DE CÁLCULO
 # ==========================================
 
-def reais(valor):
-    texto = f"{valor:,.2f}"
-    texto = texto.replace(",", "X").replace(".", ",").replace("X", ".")
-    return f"R$ {texto}"
-
-
 def n1(valor):
     """Número com no máximo 1 casa decimal, no padrão brasileiro."""
     texto = f"{valor:,.1f}".removesuffix(".0")
@@ -63,12 +57,6 @@ def taxa_variacao(anterior, atual):
     if anterior <= 0:
         return None
     return ((atual - anterior) / anterior) * 100
-
-
-def custo_por_hectare(custo, area):
-    if area <= 0:
-        return None
-    return custo / area
 
 
 # Contorno da silhueta de referência (sem as antenas)
@@ -238,7 +226,7 @@ if foto is not None:
     st.image(
         cv2.cvtColor(imagem_resultado, cv2.COLOR_BGR2RGB),
         caption="Regiões identificadas pelo sensor simulado",
-        use_container_width=True
+        width="stretch"
     )
 
     st.metric(
@@ -279,49 +267,24 @@ with col2:
 if foto is not None:
 
     diferenca = quantidade_mariposas - capturas_anteriores
-
     variacao = taxa_variacao(capturas_anteriores, quantidade_mariposas)
 
-    if quantidade_mariposas > capturas_anteriores:
-
+    if diferenca > 0:
         st.warning("ALERTA: Aumento na quantidade de regiões identificadas!")
-
-        if variacao is not None:
-            st.metric(
-                "Aumento populacional observado",
-                f"+{variacao:.1f}%",
-                f"+{diferenca} observações"
-            )
-        else:
-            st.metric(
-                "Novas observações",
-                f"+{diferenca}"
-            )
-
-    elif quantidade_mariposas < capturas_anteriores:
-
+    elif diferenca < 0:
         st.success("Redução na quantidade de regiões identificadas.")
-
-        if variacao is not None:
-            st.metric(
-                "Variação observada",
-                f"{variacao:.1f}%",
-                f"{diferenca} observações"
-            )
-        else:
-            st.metric(
-                "Variação observada",
-                "Sem base anterior para calcular percentual"
-            )
-
     else:
-
         st.info("A quantidade de regiões identificadas permaneceu estável.")
 
+    if variacao is None:
+        st.metric("Novas observações", diferenca)
+    else:
+        sinal = "+" if diferenca > 0 else ""
         st.metric(
             "Variação observada",
-            "0%",
-            "Sem alteração"
+            f"{sinal}{n1(variacao)}%",
+            f"{diferenca:+d} observações",
+            delta_color="inverse" if diferenca else "off"
         )
 
     st.caption(
@@ -332,8 +295,11 @@ if foto is not None:
 
 st.divider()
 
-# INDICADORES
-st.subheader("Indicadores")
+# ==========================================
+# 3. INDICADORES
+# ==========================================
+
+st.header("3. Indicadores")
 
 col1, col2 = st.columns(2)
 
@@ -365,79 +331,6 @@ with col2:
         "—" if media is None else n1(media),
         help="total ÷ número de armadilhas"
     )
-
-st.divider()
-
-# ==========================================
-# 3. ALERTA FINANCEIRO
-# ==========================================
-
-st.header("3. Alerta financeiro")
-
-st.subheader("Orçamento")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    custos = st.number_input(
-        "Custos operacionais (R$)",
-        min_value=0.0,
-        value=300.0,
-        step=50.0
-    )
-
-    monitoramento = st.number_input(
-        "Gastos com monitoramento (R$)",
-        min_value=0.0,
-        value=100.0,
-        step=50.0
-    )
-
-with col2:
-    prejuizo = st.number_input(
-        "Prejuízo financeiro estimado (R$)",
-        min_value=0.0,
-        value=200.0,
-        step=50.0
-    )
-
-    orcamento = st.number_input(
-        "Orçamento disponível (R$)",
-        min_value=0.0,
-        value=500.0,
-        step=50.0
-    )
-
-total_gastos = custos + monitoramento
-
-st.metric("Total de gastos", reais(total_gastos))
-st.metric("Prejuízo estimado", reais(prejuizo))
-
-if total_gastos > orcamento:
-    st.error("Alerta: os gastos ultrapassaram o orçamento!")
-else:
-    st.success("Gastos dentro do orçamento disponível.")
-
-st.divider()
-
-# CUSTO POR HECTARE
-st.subheader("Custo por hectare")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    custo_total = st.number_input("Custo total (R$)", min_value=0.0, value=145227.99)
-
-with col2:
-    area = st.number_input("Área monitorada (hectares)", min_value=0.0, value=120.0)
-
-por_hectare = custo_por_hectare(custo_total, area)
-
-st.metric(
-    "Custo por hectare",
-    "—" if por_hectare is None else reais(por_hectare),
-    help="custo total ÷ área"
-)
 
 st.divider()
 
