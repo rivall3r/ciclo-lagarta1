@@ -71,6 +71,64 @@ def custo_por_hectare(custo, area):
     return custo / area
 
 
+# Contorno da silhueta de referência (sem as antenas)
+SILHUETA = np.array([
+    [40, 252], [59, 351], [97, 438], [129, 479], [180, 503],
+    [371, 500], [272, 537], [232, 581], [225, 606], [272, 701],
+    [346, 760], [406, 783], [501, 792], [539, 784], [619, 715],
+    [688, 556], [705, 814], [722, 866], [757, 921], [770, 924],
+    [810, 874], [831, 815], [848, 556], [919, 718], [995, 783],
+    [1028, 792], [1130, 783], [1195, 758], [1264, 701], [1311, 605],
+    [1301, 576], [1261, 535], [1166, 500], [1357, 503], [1407, 479],
+    [1439, 438], [1477, 351], [1495, 232], [1479, 171], [1459, 148],
+    [1317, 149], [1230, 180], [869, 360], [838, 336], [839, 292],
+    [782, 232], [750, 234], [693, 301], [698, 336], [666, 359],
+    [306, 180], [178, 142], [70, 152], [48, 194]
+], dtype=np.int32)
+
+
+def detectar_mariposas(imagem):
+    """Devolve os contornos vermelhos com formato parecido com a silhueta."""
+    hsv = cv2.cvtColor(imagem, cv2.COLOR_BGR2HSV)
+
+    # O vermelho fica nas duas pontas da escala de tons
+    mascara = (
+        cv2.inRange(hsv, (0, 100, 60), (8, 255, 255))
+        | cv2.inRange(hsv, (165, 100, 60), (180, 255, 255))
+    )
+
+    # Remove pontos soltos e fecha pequenas falhas
+    nucleo = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, nucleo)
+    mascara = cv2.morphologyEx(mascara, cv2.MORPH_CLOSE, nucleo)
+
+    contornos, _ = cv2.findContours(
+        mascara, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )
+
+    area_minima = imagem.shape[0] * imagem.shape[1] * 0.002
+    encontradas = []
+
+    for contorno in contornos:
+        area = cv2.contourArea(contorno)
+
+        if area < area_minima:
+            continue
+
+        # Quanto menor a diferença, mais parecido o formato
+        diferenca = cv2.matchShapes(
+            contorno, SILHUETA, cv2.CONTOURS_MATCH_I3, 0
+        )
+
+        # Solidez: descarta formas sem reentrâncias (círculos, quadrados)
+        solidez = area / cv2.contourArea(cv2.convexHull(contorno))
+
+        if diferenca < 0.3 and 0.6 <= solidez <= 0.94:
+            encontradas.append(contorno)
+
+    return encontradas
+
+
 # ==========================================
 # 1. RISCO EM 24 HORAS
 # ==========================================
@@ -157,58 +215,25 @@ if foto is not None:
     arquivo = np.frombuffer(foto.getvalue(), np.uint8)
     imagem = cv2.imdecode(arquivo, cv2.IMREAD_COLOR)
 
-    hsv = cv2.cvtColor(imagem, cv2.COLOR_BGR2HSV)
-
-    # Faixa ilustrativa de cor marrom
-    inferior = np.array([5, 35, 30])
-    superior = np.array([25, 255, 220])
-
-    mascara = cv2.inRange(hsv, inferior, superior)
-
-    contornos, _ = cv2.findContours(
-        mascara,
-        cv2.RETR_EXTERNAL,
-        cv2.CHAIN_APPROX_SIMPLE
-    )
-
-    altura, largura = imagem.shape[:2]
-    area_imagem = altura * largura
-
     imagem_resultado = imagem.copy()
 
-    for contorno in contornos:
+    for contorno in detectar_mariposas(imagem):
 
-        area = cv2.contourArea(contorno)
+        quantidade_mariposas += 1
+        x, y, w, h = cv2.boundingRect(contorno)
 
-        if area > area_imagem * 0.01:
+        # Contorna de amarelo e numera a mariposa
+        cv2.drawContours(imagem_resultado, [contorno], -1, (0, 255, 255), 2)
 
-            x, y, w, h = cv2.boundingRect(contorno)
-
-            proporcao = w / h if h > 0 else 0
-
-            if 0.4 <= proporcao <= 3.0:
-
-                quantidade_mariposas += 1
-
-                # Preenche a região identificada de vermelho
-                cv2.drawContours(
-                    imagem_resultado,
-                    [contorno],
-                    -1,
-                    (0, 0, 255),
-                    cv2.FILLED
-                )
-
-                # Numera a região identificada
-                cv2.putText(
-                    imagem_resultado,
-                    str(quantidade_mariposas),
-                    (x, max(y - 10, 25)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.8,
-                    (0, 0, 255),
-                    2
-                )
+        cv2.putText(
+            imagem_resultado,
+            str(quantidade_mariposas),
+            (x, max(y - 5, 20)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.7,
+            (0, 255, 255),
+            2
+        )
 
     st.image(
         cv2.cvtColor(imagem_resultado, cv2.COLOR_BGR2RGB),
