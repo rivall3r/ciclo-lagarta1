@@ -133,7 +133,7 @@ def detectar_mariposas(imagem):
 # 1. RISCO EM 24 HORAS
 # ==========================================
 
-st.header("🌤️ 1. Risco em 24 horas")
+st.header("1. Risco em 24 horas")
 
 col1, col2 = st.columns(2)
 
@@ -201,7 +201,7 @@ st.divider()
 # 2. ALERTA POPULACIONAL
 # ==========================================
 
-st.header("🦋 2. Alerta populacional")
+st.header("2. Alerta populacional")
 
 # IDENTIFICAÇÃO VISUAL
 st.subheader("Identificação visual simulada")
@@ -372,7 +372,7 @@ st.divider()
 # 3. ALERTA FINANCEIRO
 # ==========================================
 
-st.header("💰 3. Alerta financeiro")
+st.header("3. Alerta financeiro")
 
 st.subheader("Orçamento")
 
@@ -420,50 +420,13 @@ else:
 
 st.divider()
 
-st.subheader("Custos mensais do projeto")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    cientista = st.number_input("Cientista de Dados (R$)", min_value=0.0, value=10763.70)
-    eng_dados = st.number_input("Engenheiro de Dados (R$)", min_value=0.0, value=14719.43)
-    eng_ml = st.number_input(
-        "Engenheiro de Machine Learning (R$)", min_value=0.0, value=15274.00
-    )
-    meses = st.number_input("Meses de projeto", min_value=1, value=4, step=1)
-
-with col2:
-    tecnologia = st.number_input(
-        "Tecnologia e armazenamento (R$)", min_value=0.0, value=500.0
-    )
-    deslocamento = st.number_input("Deslocamento (R$)", min_value=0.0, value=400.0)
-    equipamentos = st.number_input(
-        "Equipamentos e manutenção (R$)", min_value=0.0, value=600.0
-    )
-
-equipe = cientista + eng_dados + eng_ml
-outras = tecnologia + deslocamento + equipamentos
-mensal = equipe + outras
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric("Equipe (3 profissionais)", reais(equipe))
-    st.metric("Total mensal", reais(mensal))
-
-with col2:
-    st.metric("Outras despesas", reais(outras))
-    st.metric(f"Total em {meses} meses", reais(mensal * meses))
-
-st.caption("Salários sem encargos trabalhistas nem benefícios.")
-
 # CUSTO POR HECTARE
 st.subheader("Custo por hectare")
 
 col1, col2 = st.columns(2)
 
 with col1:
-    custo_total = st.number_input("Custo total (R$)", min_value=0.0, value=42257.13)
+    custo_total = st.number_input("Custo total (R$)", min_value=0.0, value=145227.99)
 
 with col2:
     area = st.number_input("Área monitorada (hectares)", min_value=0.0, value=120.0)
@@ -475,6 +438,33 @@ st.metric(
     "—" if por_hectare is None else reais(por_hectare),
     help="custo total ÷ área"
 )
+
+st.divider()
+
+# ==========================================
+# PROFISSIONAIS, FERRAMENTAS E CUSTOS (valores fixos)
+# ==========================================
+
+st.header("Profissionais, ferramentas e custos")
+
+st.markdown("""
+| Item | Valor mensal | Profissional adicional |
+|---|---:|---:|
+| Cientista de Dados / Analista de Dados | R$ 10.763,70 | R$ 7.000,00 |
+| Engenheiro de Dados | R$ 14.719,43 | |
+| Engenheiro de Machine Learning | R$ 15.274,00 | |
+| Engenheiro Agrônomo / Técnico | R$ 9.780,86 | R$ 3.845,00 |
+| Custos de pessoal | R$ 25.000,00 | |
+| Custos operacionais | R$ 55.000,00 | |
+""".replace("$", "\\$"))
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric("Total mensal (salários + custos)", "R$ 145.227,99")
+
+with col2:
+    st.metric("Total em 6 meses", "R$ 871.367,94")
 
 st.divider()
 
